@@ -365,6 +365,25 @@ for flag in --journey --remaining --note --class --cycle; do
     fi
 done
 
+state_dir=$test_dir/home/.local/state/convergence
+mkdir -p "$state_dir"
+cat >"$state_dir/mixed.jsonl" <<'JSON'
+[1]
+{"remaining":3,"class":"closure"}
+null
+{"remaining":2,"class":"closure"}
+[1]
+JSON
+status=0
+HOME="$test_dir/home" bash "$selftest_dir/../convergence-watch.sh" verdict --journey mixed \
+    >"$test_dir/stdout" 2>"$test_dir/stderr" || status=$?
+if [[ "$status" -ne 0 || -s "$test_dir/stderr" ]] ||
+    ! cmp -s - "$test_dir/stdout" <<< "CONVERGING (3 -> 2)"; then
+    printf 'Expected convergence despite non-object JSON lines, got exit %s\n' "$status" >&2
+    cat "$test_dir/stdout" "$test_dir/stderr" >&2
+    exit 1
+fi
+
 for flag in --log --repo --pl --cos --journey --stall-min --tick-secs --from; do
     status=0
     HOME="$test_dir/home" bash "$selftest_dir/../exec-sentinel.sh" "$flag" \
